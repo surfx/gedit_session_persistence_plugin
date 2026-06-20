@@ -129,28 +129,47 @@ static void restore_session (SessionCPlugin *plugin) {
     for (int i = 0; groups[i] != NULL; i++) {
         char *uri = g_key_file_get_string (keyfile, groups[i], "uri", NULL);
         char *backup = g_key_file_get_string (keyfile, groups[i], "backup", NULL);
+        guint64 saved_mtime = g_key_file_get_uint64 (keyfile, groups[i], "mtime", NULL);
         
-        if (uri) {
-            GFile *loc = g_file_new_for_uri (uri);
-            guint64 saved_mtime = g_key_file_get_uint64 (keyfile, groups[i], "mtime", NULL);
-            GFileInfo *info = g_file_query_info (loc, "time::modified", 0, NULL, NULL);
-            
-            gboolean disk_changed = FALSE;
-            if (info && g_file_info_get_attribute_uint64 (info, "time::modified") > saved_mtime)
-                disk_changed = TRUE;
-            if (info) g_object_unref (info);
+        gboolean load_from_backup = FALSE;
+        if (backup) {
+            load_from_backup = TRUE;
+            if (uri) {
+                GFile *loc = g_file_new_for_uri (uri);
+                GFileInfo *info = g_file_query_info (loc, "time::modified", 0, NULL, NULL);
+                if (info) {
+                    guint64 disk_mtime = g_file_info_get_attribute_uint64 (info, "time::modified");
+                    // Se o arquivo no disco é mais novo que o momento que salvamos a sessão,
+                    // priorizamos o disco (mudança externa)
+                    if (disk_mtime > saved_mtime) {
+                        load_from_backup = FALSE;
+                    }
+                    g_object_unref (info);
+                }
+                g_object_unref (loc);
+            }
+        }
 
-            gedit_commands_load_location (plugin->window, loc, NULL, 0, 0);
-            
-            g_object_unref (loc); restored++;
-        } else if (backup) {
+        if (load_from_backup) {
             char *text;
             if (g_file_get_contents (backup, &text, NULL, NULL)) {
                 GeditTab *tab = gedit_window_create_tab (plugin->window, TRUE);
                 GeditDocument *doc = gedit_tab_get_document (tab);
                 gtk_text_buffer_set_text (GTK_TEXT_BUFFER (doc), text, -1);
+                
+                if (uri) {
+                    GFile *loc = g_file_new_for_uri (uri);
+                    GtkSourceFile *file = gedit_document_get_file (doc);
+                    gtk_source_file_set_location (file, loc);
+                    g_object_unref (loc);
+                    gtk_text_buffer_set_modified (GTK_TEXT_BUFFER (doc), TRUE);
+                }
                 g_free (text); restored++;
             }
+        } else if (uri) {
+            GFile *loc = g_file_new_for_uri (uri);
+            gedit_commands_load_location (plugin->window, loc, NULL, 0, 0);
+            g_object_unref (loc); restored++;
         }
         g_free (uri); g_free (backup);
     }
