@@ -1,0 +1,10 @@
+[Plugin]
+Loader=C
+Module=session_persistence
+IAge=3
+Name=Session Persistence
+Icon=gedit-session-persistence
+Description=Plugin nativo em C para salvar e restaurar abas.
+Authors=Emerson SS
+Copyright=Copyright © 2024
+Website=https://github.com/emerson
