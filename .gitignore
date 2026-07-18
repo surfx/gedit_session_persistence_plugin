@@ -1,1 +1,1 @@
-plugins/session_persistence/libsession_persistence.so
+*.so
