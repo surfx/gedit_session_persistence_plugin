@@ -3,7 +3,7 @@
 #include <gedit/gedit-document.h>
 #include <gedit/gedit-commands.h>
 #include <gedit/gedit-tab.h>
-#include <tepl/tepl.h>
+#include <gtksourceview/gtksource.h>
 #include <libpeas/peas-object-module.h>
 #include <gtk/gtk.h>
 #include <gio/gio.h>
@@ -38,6 +38,18 @@ static void save_session (SessionCPlugin *plugin) {
     char *cache_dir = get_cache_dir ();
     int i = 0;
 
+    // Salvar estado da janela
+    gint width, height, x, y;
+    gtk_window_get_size (GTK_WINDOW (plugin->window), &width, &height);
+    gtk_window_get_position (GTK_WINDOW (plugin->window), &x, &y);
+    gboolean is_maximized = gtk_window_is_maximized (GTK_WINDOW (plugin->window));
+    
+    g_key_file_set_integer (keyfile, "Window", "width", width);
+    g_key_file_set_integer (keyfile, "Window", "height", height);
+    g_key_file_set_integer (keyfile, "Window", "x", x);
+    g_key_file_set_integer (keyfile, "Window", "y", y);
+    g_key_file_set_boolean (keyfile, "Window", "maximized", is_maximized);
+
     for (GList *l = docs; l != NULL; l = l->next) {
         GeditDocument *doc = GEDIT_DOCUMENT (l->data);
         GtkSourceFile *file = gedit_document_get_file (doc);
@@ -57,10 +69,7 @@ static void save_session (SessionCPlugin *plugin) {
                 g_object_unref (info);
             }
         } else {
-            GeditTab *tab = gedit_tab_get_from_document (doc);
-            TeplBuffer *tbuf = tepl_tab_get_buffer (TEPL_TAB (tab));
-            TeplFile *tfile = tepl_buffer_get_file (tbuf);
-            char *name = tepl_file_get_short_name (tfile);
+            char *name = gedit_document_get_short_name_for_display (doc);
             g_key_file_set_string (keyfile, group, "name", name);
             g_free (name);
         }
@@ -123,6 +132,24 @@ static void restore_session (SessionCPlugin *plugin) {
     }
 
     plugin->is_restoring = TRUE;
+
+    // Restaurar estado da janela
+    if (g_key_file_has_group (keyfile, "Window")) {
+        gint width = g_key_file_get_integer (keyfile, "Window", "width", NULL);
+        gint height = g_key_file_get_integer (keyfile, "Window", "height", NULL);
+        gint x = g_key_file_get_integer (keyfile, "Window", "x", NULL);
+        gint y = g_key_file_get_integer (keyfile, "Window", "y", NULL);
+        gboolean maximized = g_key_file_get_boolean (keyfile, "Window", "maximized", NULL);
+
+        if (width > 0 && height > 0) {
+            gtk_window_resize (GTK_WINDOW (plugin->window), width, height);
+            gtk_window_move (GTK_WINDOW (plugin->window), x, y);
+        }
+        if (maximized) {
+            gtk_window_maximize (GTK_WINDOW (plugin->window));
+        }
+    }
+
     char **groups = g_key_file_get_groups (keyfile, NULL);
     int restored = 0;
 

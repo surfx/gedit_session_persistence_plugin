@@ -9,8 +9,8 @@ ICON_DIR="$HOME/.local/share/icons/hicolor/48x48/apps"
 echo "🔨 Compilando Plugin Session Persistence..."
 
 # Pegar flags via pkg-config
-CFLAGS=$(pkg-config --cflags gedit libpeas-1.0 gtk+-3.0 libgedit-tepl-6)
-LIBS=$(pkg-config --libs gedit libpeas-1.0 gtk+-3.0 libgedit-tepl-6)
+CFLAGS=$(pkg-config --cflags gedit libpeas-1.0 gtk+-3.0 gtksourceview-4)
+LIBS=$(pkg-config --libs gedit libpeas-1.0 gtk+-3.0 gtksourceview-4)
 
 # Compilar
 gcc -fPIC -shared "$PLUGIN_DIR/session_persistence.c" -o "$PLUGIN_DIR/libsession_persistence.so" $CFLAGS $LIBS
