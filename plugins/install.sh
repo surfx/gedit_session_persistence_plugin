@@ -12,8 +12,11 @@ echo "🔨 Compilando Plugin Session Persistence..."
 CFLAGS=$(pkg-config --cflags gedit libpeas-1.0 gtk+-3.0 gtksourceview-4)
 LIBS=$(pkg-config --libs gedit libpeas-1.0 gtk+-3.0 gtksourceview-4)
 
-# Compilar
-gcc -fPIC -shared "$PLUGIN_DIR/session_persistence.c" -o "$PLUGIN_DIR/libsession_persistence.so" $CFLAGS $LIBS
+# Extrair o path do libgedit para o RPATH
+LIBDIR=$(pkg-config --libs-only-L gedit | sed 's/-L//')
+
+# Compilar com RPATH para encontrar libgedit em runtime
+gcc -fPIC -shared "$PLUGIN_DIR/session_persistence.c" -o "$PLUGIN_DIR/libsession_persistence.so" $CFLAGS $LIBS -Wl,-rpath,$LIBDIR
 
 if [ $? -eq 0 ]; then
     echo "✅ Compilação bem-sucedida."
