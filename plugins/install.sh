@@ -26,10 +26,11 @@ echo "📂 Instalando arquivos do plugin em $INSTALL_DIR..."
 mkdir -p "$INSTALL_DIR"
 cp "$PLUGIN_DIR/session_persistence.plugin" "$INSTALL_DIR/"
 cp "$PLUGIN_DIR/libsession_persistence.so" "$INSTALL_DIR/"
+cp "$PLUGIN_DIR/save_session.png" "$INSTALL_DIR/"
 
 echo "🎨 Instalando ícone personalizado..."
 mkdir -p "$ICON_DIR"
-cp "$PLUGIN_DIR/save_session.png" "$ICON_DIR/gedit-session-persistence.png"
+cp "$PLUGIN_DIR/save_session.png" "$ICON_DIR/save_session.png"
 
 # Atualizar o cache de ícones do usuário
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
